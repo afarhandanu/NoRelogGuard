@@ -1,0 +1,6 @@
+id=no_relog_guard
+name=NoRelog Guard
+version=1.0
+versionCode=1
+author=Wei
+description=Pins oom_score_adj to -900 for protected apps listed in apps.txt so LMK does not kill them in background. Edit the list with the NoRelog Guard companion app.
