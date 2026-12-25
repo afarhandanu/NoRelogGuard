@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install platform 34 + build-tools 34
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build companion APK
+        run: |
+          chmod +x build-apk.sh
+          ./build-apk.sh
+
+      - name: Zip module (APK embedded as system app)
+        run: |
+          mkdir -p dist module/system/app/NoRelogGuard
+          cp dist/no-relog-guard-app-v1.0.apk \
+            module/system/app/NoRelogGuard/NoRelogGuard.apk
+          cd module
+          chmod +x service.sh customize.sh META-INF/com/google/android/update-binary
+          zip -r -X ../dist/no-relog-guard-module-v1.0.zip \
+            module.prop service.sh customize.sh apps.txt META-INF system
+          cd ..
+          unzip -l dist/no-relog-guard-module-v1.0.zip
+          ls -l dist/
+          md5sum dist/*
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: no-relog-guard
+          path: |
+            dist/no-relog-guard-module-v1.0.zip
+            dist/no-relog-guard-app-v1.0.apk
+
+      - name: Create release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/no-relog-guard-module-v1.0.zip
+            dist/no-relog-guard-app-v1.0.apk
