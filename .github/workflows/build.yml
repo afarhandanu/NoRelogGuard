@@ -33,15 +33,15 @@ jobs:
           chmod +x build-apk.sh
           ./build-apk.sh
 
-      - name: Zip module (APK embedded as system app)
+      - name: Zip module (companion APK installed to /data/app by customize.sh)
         run: |
-          mkdir -p dist module/system/app/NoRelogGuard
-          cp dist/no-relog-guard-app-v2.0.apk \
-            module/system/app/NoRelogGuard/NoRelogGuard.apk
+          mkdir -p dist
+          cp dist/no-relog-guard-app-v2.0.apk module/NoRelogGuard.apk
           cd module
           chmod +x service.sh customize.sh META-INF/com/google/android/update-binary
           zip -r -X ../dist/no-relog-guard-module-v2.0.zip \
-            module.prop service.sh customize.sh apps.txt META-INF system
+            module.prop service.sh customize.sh apps.txt NoRelogGuard.apk META-INF
+          rm -f NoRelogGuard.apk
           cd ..
           unzip -l dist/no-relog-guard-module-v2.0.zip
           ls -l dist/
