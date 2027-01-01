@@ -1,6 +1,6 @@
 id=no_relog_guard
 name=NoRelog Guard
-version=1.0
-versionCode=1
-author=Wei
-description=Pins oom_score_adj to -900 for protected apps listed in apps.txt so LMK does not kill them in background. Edit the list with the NoRelog Guard companion app.
+version=2.0
+versionCode=2
+author=Wei & afarhandanu
+description=Pins oom_score_adj (-800), unfreezes cgroups, and applies background/Doze exemptions for protected apps. Auto-syncs with AppRetentionOS4 (LSPosed) for full HyperOS 4 / Android 17 anti-relog protection.

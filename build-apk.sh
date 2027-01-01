@@ -41,8 +41,8 @@ echo "== aapt2 link =="
   --java "$BUILD/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name 1.0 \
+  --version-code 2 \
+  --version-name 2.0 \
   "$BUILD/compiled/res.zip"
 
 echo "== javac =="
@@ -80,14 +80,14 @@ echo "== apksigner sign =="
   --ks "$KEYSTORE" \
   --ks-pass pass:android \
   --key-pass pass:android \
-  --out "$OUT/no-relog-guard-app-v1.0.apk" \
+  --out "$OUT/no-relog-guard-app-v2.0.apk" \
   "$BUILD/aligned.apk"
 
 echo "== apksigner verify =="
-"$APKSIGNER" verify --verbose "$OUT/no-relog-guard-app-v1.0.apk"
+"$APKSIGNER" verify --verbose "$OUT/no-relog-guard-app-v2.0.apk"
 
 echo "== aapt2 dump badging =="
-"$AAPT2" dump badging "$OUT/no-relog-guard-app-v1.0.apk" | head -5
+"$AAPT2" dump badging "$OUT/no-relog-guard-app-v2.0.apk" | head -5
 
-ls -l "$OUT/no-relog-guard-app-v1.0.apk"
-echo "APK OK: $OUT/no-relog-guard-app-v1.0.apk"
+ls -l "$OUT/no-relog-guard-app-v2.0.apk"
+echo "APK OK: $OUT/no-relog-guard-app-v2.0.apk"

@@ -1,13 +1,17 @@
 #!/system/bin/sh
-# NoRelog Guard installer customization
+# NoRelog Guard v2.0 installer customization
 
-ui_print "- NoRelog Guard v1.0"
-ui_print "- Pins oom_score_adj (-900) for apps in apps.txt"
-ui_print "- Use the NoRelog Guard companion APK to add/remove apps"
+ui_print "- NoRelog Guard v2.0"
+ui_print "- Root shield + AppRetentionOS4 combo sync"
+ui_print "- Pins oom_score_adj (-800), unfreezes cgroups & applies exemptions"
 ui_print "- No cache dropping, no killing other apps"
 
-# Create apps.txt if missing (keep existing list on update)
-if [ ! -f "$MODPATH/apps.txt" ]; then
+# Preserve existing apps.txt on module upgrade
+OLD_APPS="/data/adb/modules/no_relog_guard/apps.txt"
+if [ -f "$OLD_APPS" ]; then
+  cp -f "$OLD_APPS" "$MODPATH/apps.txt"
+  ui_print "- Preserved existing apps.txt"
+elif [ ! -f "$MODPATH/apps.txt" ]; then
   cat > "$MODPATH/apps.txt" <<'EOF'
 # NoRelog Guard protected packages, one per line.
 # Lines starting with # are ignored.
@@ -15,8 +19,6 @@ if [ ! -f "$MODPATH/apps.txt" ]; then
 # com.example.game
 EOF
   ui_print "- Created empty apps.txt"
-else
-  ui_print "- Keeping existing apps.txt"
 fi
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644
@@ -24,5 +26,5 @@ set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/apps.txt" 0 0 0644
 
 ui_print "- Companion app is embedded as a system app."
-ui_print "- Done. Reboot, open NoRelog Guard, grant root,"
-ui_print "  then toggle the apps you want to protect."
+ui_print "- Works standalone or synced with AppRetentionOS4 (LSPosed)."
+ui_print "- Done. Reboot, open NoRelog Guard, grant root, and toggle apps."

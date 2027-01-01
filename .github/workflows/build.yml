@@ -36,14 +36,14 @@ jobs:
       - name: Zip module (APK embedded as system app)
         run: |
           mkdir -p dist module/system/app/NoRelogGuard
-          cp dist/no-relog-guard-app-v1.0.apk \
+          cp dist/no-relog-guard-app-v2.0.apk \
             module/system/app/NoRelogGuard/NoRelogGuard.apk
           cd module
           chmod +x service.sh customize.sh META-INF/com/google/android/update-binary
-          zip -r -X ../dist/no-relog-guard-module-v1.0.zip \
+          zip -r -X ../dist/no-relog-guard-module-v2.0.zip \
             module.prop service.sh customize.sh apps.txt META-INF system
           cd ..
-          unzip -l dist/no-relog-guard-module-v1.0.zip
+          unzip -l dist/no-relog-guard-module-v2.0.zip
           ls -l dist/
           md5sum dist/*
 
@@ -52,13 +52,15 @@ jobs:
         with:
           name: no-relog-guard
           path: |
-            dist/no-relog-guard-module-v1.0.zip
-            dist/no-relog-guard-app-v1.0.apk
+            dist/no-relog-guard-module-v2.0.zip
+            dist/no-relog-guard-app-v2.0.apk
 
-      - name: Create release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Create/update v2.0 release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v2.0
+          name: NoRelog Guard v2.0
           files: |
-            dist/no-relog-guard-module-v1.0.zip
-            dist/no-relog-guard-app-v1.0.apk
+            dist/no-relog-guard-module-v2.0.zip
+            dist/no-relog-guard-app-v2.0.apk

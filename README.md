@@ -1,67 +1,34 @@
-# NoRelog Guard
+# NoRelog Guard v2.0
 
-Keep selected apps alive in the background on rooted HyperOS/MIUI phones
-(tested target: Poco X7, HyperOS 4 / Android 17, ZephyrSU / KernelSU-family).
+Keep selected apps alive in the background on rooted HyperOS 4 / Android 17 phones
+(tested target: Poco X7 `malachite`, HyperOS `OS4.0.2.0` / Android 17, ZephyrSU / KernelSU).
 
-Two parts:
+Designed to work **standalone** or in **full combo with [AppRetentionOS4](https://github.com/afarhandanu/AppRetentionOS4)** (LSPosed).
 
-1. **Module zip** (`no-relog-guard-module-v1.0.zip`) — KernelSU/Magisk module.
-   A tiny `service.sh` loop reads `/data/adb/modules/no_relog_guard/apps.txt`
-   every 20 seconds and pins `oom_score_adj` to `-900` for every running
-   process of the listed packages, so the low-memory killer (LMK) does not
-   kill them when you switch apps. Surgical: no cache dropping, no killing
-   other apps.
-2. **Companion APK** (`no-relog-guard-app-v1.0.apk`) — lists launchable apps
-   with a search box and a toggle per app. Toggling writes `apps.txt` via
-   root and applies per-app exemptions:
-   `RUN_IN_BACKGROUND` / `RUN_ANY_IN_BACKGROUND` appops allow,
-   standby bucket `active`, and Doze whitelist (`deviceidle whitelist +pkg`).
-   Toggling off removes the Doze whitelist entry.
+## Why Combo with AppRetentionOS4?
 
-## Install order
+On HyperOS 4 / Android 17, background apps are killed by multiple independent layers:
+1. **`lmkd` (`lmkd:254`)** — native low-memory killer daemon. Note: `lmkd` uses its internal priority table updated by `system_server`'s `ProcessList.setOomAdj` over `/dev/socket/lmkd` (not just `/proc/<pid>/oom_score_adj`).
+2. **HyperOS 4 UMMS (`umms_selfcheck`, `umms_pressure`) & Cleaners** — `ProcessKillerForUMMS`, `GameProcessKiller`, `ProcessMemoryCleaner`, `ProcessPowerCleaner`, `SystemPressureController`, `PowerKeeper`.
+3. **AOSP Cached-App Freezer & Doze / Standby Buckets** — cgroup freeze, `CachedAppOptimizer`, background appops, Doze.
 
-1. Flash `no-relog-guard-module-v1.0.zip` in ZephyrSU (or KernelSU/Magisk).
-2. Reboot.
-3. Install `no-relog-guard-app-v1.0.apk`.
-4. Open NoRelog Guard, grant root when ZephyrSU asks.
-5. Toggle the app you want to protect (e.g. XXL Woofia).
+The combo covers **every layer** with **one shared whitelist**:
+- **AppRetentionOS4 v1.2 (LSPosed)** hooks `system_server` + `PowerKeeper`: clamps `ProcessList.setOomAdj` to `-800` (so `lmkd` itself never kills the app), blocks `ProcessKillerForUMMS` / `GameProcessKiller` / `ProcessKiller` / HyperOS cleaners / AOSP freezer.
+- **NoRelog Guard v2.0 (KernelSU/Magisk module + companion app)** runs as root:
+  - Auto-merges packages from `apps.txt` **and** `AppRetentionOS4`'s `whitelist.xml`.
+  - Applies `RUN_IN_BACKGROUND` / `RUN_ANY_IN_BACKGROUND` appops, standby bucket `active`, and Doze whitelist (`deviceidle whitelist +pkg`) automatically.
+  - Pins `/proc/<pid>/oom_score_adj` to `-800` for main + child processes (`pkg:*`) as a kernel fallback.
+  - Unfreezes `/sys/fs/cgroup/uid_<uid>/cgroup.freeze` if frozen.
+  - Companion app syncs toggles two-way with `AppRetentionOS4` (takes effect in ~2s, no reboot needed).
 
-Also keep the usual HyperOS settings for that app: lock it in Recents,
-Autostart on, Battery saver = No restrictions.
+## What's Fixed in v2.0
+- Fixed `customize.sh` overwriting existing `apps.txt` on module update.
+- Fixed `service.sh` missing child/subprocesses (`pkg:*`) and added cgroup unfreeze + auto-sync with `AppRetentionOS4`.
+- Fixed companion app dark-theme contrast (black title on dark background) and Android 15–17 edge-to-edge status bar overlap.
+- Added app icons, system app toggle, protected-first sorting, live daemon & AppRetentionOS4 combo status, and clean appops revert on toggle off.
 
-## How it works
-
-- `module/service.sh` waits for `sys.boot_completed`, then loops every 20s:
-  for each package in `apps.txt` (blank lines and `#` comments ignored),
-  for each PID from `pidof`, if `/proc/<pid>/oom_score_adj` is greater
-  than `-900`, write `-900`.
-- The companion app edits `apps.txt` through `su` (temp file + `mv`,
-  `chmod 644`) so you can add/remove apps any time without reflashing.
-
-## Caveat
-
-The oom pin stops LMK from killing the app, but HyperOS may still
-*freeze* it (cached-app freezer). Freezing pauses CPU/network; on return
-the app usually resumes instead of cold-starting/relogging, but a frozen
-game session can still drop its connection. If relog persists, also try
-disabling the freezer globally
-(`settings put global cached_apps_freezer disabled` + reboot) or keep the
-game in a floating window / split screen.
-
-## Remove
-
-1. Toggle all apps off in the companion app (removes Doze whitelist).
-2. Uninstall the companion APK.
-3. Remove the NoRelog Guard module in ZephyrSU and reboot.
-
-## Build
-
-GitHub Actions (`.github/workflows/build.yml`) builds both files on push:
-JDK 17 + Android platform 34 / build-tools 34, manual
-`aapt2`/`javac`/`d8`/`zipalign`/`apksigner` via `build-apk.sh`
-(debug keystore generated in CI), module zipped from `module/`.
-Artifacts are uploaded on every run; pushing a `v*` tag also creates a
-GitHub Release with both files.
-
-Package: `id.akutifosi.norelogguard`, minSdk 26, targetSdk 34.
-Module id: `no_relog_guard`.
+## Install Order
+1. Flash `no-relog-guard-module-v2.0.zip` in ZephyrSU / KernelSU / Magisk.
+2. Install `AppRetentionOS4-v1.2.apk` and enable it in LSPosed (scope: **System Framework** + **PowerKeeper**).
+3. Reboot once.
+4. Open **NoRelog Guard** (grant root) or **AppRetentionOS4** and toggle the apps you want to protect — both layers stay in sync automatically.

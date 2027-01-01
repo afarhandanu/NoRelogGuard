@@ -6,6 +6,8 @@
         android:minSdkVersion="26"
         android:targetSdkVersion="34" />
 
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
     <!-- Needed to list installed apps on Android 11+ -->
     <queries>
         <intent>
